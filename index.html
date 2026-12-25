@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>試験管オルガンくん</title>
+<meta name="description" content="試験管の水の量で音階を作って、きよしこの夜を演奏。吹くのとたたくのでは、音の高さが逆になる？">
+<style>
+:root{--bg:#14233a;--panel:#1e3250;--ink:#f3f0e4;--soft:#b9c7da;--line:#46618a;--star:#ffd86b;--glass:#cfe3f5}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{text-align:center;margin:6px 0 0;font-size:1.7rem}
+.sub{text-align:center;word-break:keep-all;text-wrap:balance;margin:0 0 12px;color:var(--soft)}
+section{background:var(--panel);border-radius:16px;padding:14px;margin:12px 0}
+h2{margin:0 0 8px;font-size:1.15rem}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:is(button,input,summary):focus-visible{outline:3px solid var(--star);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.b{border:2px solid var(--line);background:transparent;border-radius:10px;padding:6px 13px;min-height:44px}
+.b[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:bold}
+.go{background:var(--star);border-color:var(--star);color:#2b2204;font-weight:bold}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode .b{font-size:1.1rem}
+#rack{display:flex;gap:clamp(2px,1vw,8px);justify-content:center;padding:6px 0 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-bottom:10px solid #9a6b3f;border-radius:0 0 8px 8px;margin-top:8px}
+.t{flex:1 1 0;min-width:0;max-width:56px;padding:0 0 6px;background:none;border:0;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.st{height:22px;line-height:22px;color:var(--star);font-size:1rem}
+.gl{position:relative;width:100%;height:270px;border:2px solid var(--glass);border-top-width:4px;border-radius:4px 4px 40px 40px;overflow:hidden;pointer-events:none}
+.t[aria-pressed=true] .gl{border-color:var(--star)}
+.w{position:absolute;left:0;right:0;bottom:0}
+.air{position:absolute;left:0;top:0;width:100%;opacity:0}
+.t.on .air{opacity:1}
+.t.on.tap .gl{animation:sh .06s linear 6 alternate}
+@keyframes sh{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+.t.next .gl{box-shadow:0 0 0 4px var(--star)}
+.nm{font-size:clamp(.72rem,2.7vw,.95rem);font-weight:bold;line-height:1.25;height:2.5em;display:flex;align-items:center;text-align:center;padding-top:4px;pointer-events:none}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.read div{min-width:0}
+.read small{display:block;color:var(--soft);font-size:.8rem}
+.read b{font-size:clamp(1rem,4.2vw,1.3rem);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--star);margin:0}
+label{display:block}
+.msg{min-height:1.65em;margin:6px 0;font-weight:bold}
+.mini{font-size:.87rem;color:var(--soft);margin:6px 0}
+.q{border-top:1px solid var(--line);padding:10px 0}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type=number]{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;min-height:44px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right}
+th{color:var(--soft);font-size:.85rem;font-weight:normal}
+th:first-child,td:first-child{text-align:left}
+ul{margin:6px 0;padding-left:1.3em}
+dl{margin:0}dt{font-weight:bold;color:var(--star)}dd{margin:0 0 6px}
+footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
+@media(max-width:520px){h1{font-size:1.45rem}.gl{height:230px;border-radius:4px 4px 16px 16px}.read{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>🧪 試験管オルガンくん</h1>
+<p class="sub">水の量で音階を作って、<wbr>きよしこの夜を演奏しよう</p>
+
+<section aria-label="オルガン">
+  <div class="mode" role="group" aria-label="鳴らし方">
+    <button class="b" id="mBlow">💨 吹く</button>
+    <button class="b" id="mTap">🥄 たたく</button>
+  </div>
+  <div id="rack"></div>
+  <p class="msg" id="msg" aria-live="polite">試験管をタッチ。横になぞっても鳴ります</p>
+  <div class="row" id="songs" role="group" aria-label="曲"></div>
+  <div class="row">
+    <button class="b go" id="play">▶ 演奏を聞く</button>
+    <button class="b" id="guide" aria-pressed="false">自分でひく</button>
+  </div>
+</section>
+
+<section>
+  <h2>水を変えて、音を合わせる</h2>
+  <label for="water" id="wLab"></label>
+  <input type="range" id="water" min="0" max="16" step="0.02">
+  <div class="read">
+    <div><small>水の高さ</small><b id="rW"></b></div>
+    <div><small>空気の長さ</small><b id="rA"></b></div>
+    <div><small>振動数</small><b id="rF"></b></div>
+    <div><small id="rCL">ねらいの音とのずれ</small><b id="rC"></b></div>
+  </div>
+  <div class="row">
+    <button class="b" id="ref">ねらいの音を聞く</button>
+    <button class="b" id="mess">水をバラバラにする</button>
+    <button class="b" id="tune">ドレミにそろえる</button>
+  </div>
+  <p class="mini">ぴったり（ずれ15セント以内）だと★がつきます。100セントで半音ぶんです。</p>
+</section>
+
+<section>
+  <h2>予想してから、くらべて聞く</h2>
+  <div class="q"><p><b>① 吹く</b>とき、水をふやすと音は？</p><div class="row" id="q0"></div><p id="a0" aria-live="polite"></p></div>
+  <div class="q"><p><b>② たたく</b>とき、水をふやすと音は？</p><div class="row" id="q1"></div><p id="a1" aria-live="polite"></p></div>
+</section>
+
+<section>
+  <h2>気温を変える</h2>
+  <label for="temp">理科室の気温：<b id="tV"></b></label>
+  <input type="range" id="temp" min="0" max="40" step="1" value="20">
+  <p id="tMsg"></p>
+  <div class="row"><button class="b" id="tPlay">20℃と聞きくらべる</button></div>
+</section>
+
+<section>
+  <h2>本物で作るなら</h2>
+  <p>まっすぐな筒の長さと内径を入れると、ドレミの水の高さが出ます（気温は上の設定）。</p>
+  <div class="two">
+    <label>筒の長さ（cm）<input type="number" id="len" value="18" min="5" max="60" step="0.1" inputmode="decimal"></label>
+    <label>内径（mm）<input type="number" id="dia" value="16" min="5" max="60" step="0.5" inputmode="decimal"></label>
+  </div>
+  <div id="table"></div>
+  <dl>
+    <dt>変える</dt><dd>水の高さ</dd>
+    <dt>同じにする</dt><dd>筒の長さと太さ、気温、吹き方（たたく場所と強さ）</dd>
+    <dt>測る</dt><dd>音の高さ（チューナーアプリの振動数）</dd>
+  </dl>
+  <div class="row"><button class="b go" id="copy">記録表をコピー</button><span id="cMsg" aria-live="polite"></span></div>
+  <ul class="mini">
+    <li>薬品に使った理科室の試験管には、口をつけない。きれいな飲みもの用の容器などを使う。</li>
+    <li>ガラスは強くたたかない。ひびのあるものは使わない。</li>
+    <li>首の細いびんは鳴るしくみがちがうので、この表は使えません。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>この音の作り方</h2>
+  <p class="mini">吹く音は、片方が閉じた筒の計算（振動数＝音の速さ÷4÷〔空気の長さ＋内径の0.3倍〕）で出しています。画面の試験管は長さ18cm・内径16mm、底の丸みは考えていません。たたく音は「水が多いほど低い」という傾向だけをまねた目安で、実際の高さはガラスの厚みや形で変わります。</p>
+  <p class="mini">iPhoneで音が出ないときは、消音モードを切ってください。</p>
+</section>
+<footer>© 2026 理科室にいるけど</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=["ド","レ","ミ","ファ","ソ","ラ","シ","高いド","高いレ","高いミ","高いファ"];
+const SEMI=[0,2,4,5,7,9,11,12,14,16,17], HUE=[2,28,48,130,190,225,280];
+const L=18, D=1.6, FMAX=16;
+const C5=523.251, target=i=>C5*2**(SEMI[i]/12);
+const speed=T=>331.5+.6*T;                       // m/s
+const blowF=(air,T,d=D)=>speed(T)*100/(4*(air+.3*d)); // cm
+const airFor=(f,T,d=D)=>speed(T)*100/(4*f)-.3*d;
+const tapF=w=>2400/Math.sqrt(1+3*(w/L)**2);      // 傾向だけの目安
+const cents=(f,g)=>1200*Math.log2(f/g);
+// [試験管の番号, 長さ] …メロディーはどれも著作権の切れた曲
+const J="2 1,2 1,2 2,2 1,2 1,2 2,2 1,4 1,0 1.5,1 .5,2 4,3 1,3 1,3 1.5,3 .5,3 1,2 1,2 1,2 .5,2 .5,";
+const S="0 1,0 1,4 1,4 1,5 1,5 1,4 2,3 1,3 1,2 1,2 1,1 1,1 1,0 2,";
+const N="4 1.5,5 .5,4 1,2 3,";
+const SONGS=[
+ {n:"きよしこの夜",k:11,ms:480,s:N+N+"8 2,8 1,6 3,7 2,7 1,4 3,5 2,5 1,7 1.5,6 .5,5 1,"+N+"5 2,5 1,7 1.5,6 .5,5 1,"+N+"8 2,8 1,10 1.5,8 .5,6 1,7 3,9 3,7 1,4 1,2 1,4 1.5,3 .5,1 1,0 5"},
+ {n:"ジングルベル",k:8,ms:300,s:J+"2 1,1 1,1 1,2 1,1 2,4 2,"+J+"4 1,4 1,3 1,1 1,0 4"},
+ {n:"もろびとこぞりて",k:8,ms:600,s:"7 1,6 .75,5 .25,4 1.5,3 .5,2 1,1 1,0 1.5,4 .5,5 1.5,5 .5,6 1.5,6 .5,7 1.5,7 .5,7 .5,6 .5,5 .5,4 .5,4 .75,3 .25,2 .5,7 .5,7 .5,6 .5,5 .5,4 .5,4 .75,3 .25,2 .5,2 .5,2 .5,2 .5,2 .5,2 .25,3 .25,4 1.5,3 .25,2 .25,1 .5,1 .5,1 .5,1 .25,2 .25,3 1.5,2 .25,1 .25,0 .5,7 1,5 .5,4 .75,3 .25,2 .5,3 .5,2 1,1 1,0 2"},
+ {n:"きらきら星",k:8,ms:430,s:S+"4 1,4 1,3 1,3 1,2 1,2 1,1 2,4 1,4 1,3 1,3 1,2 1,2 1,1 2,"+S.slice(0,-1)}
+].map(o=>({...o,s:o.s.split(",").map(x=>x.split(" ").map(Number))}));
+let mode="blow",T=20,song=SONGS[0],sel=0,w=[],timer=0,playing=false,guideAt=-1;
+const inTune=i=>Math.abs(cents(blowF(L-w[i],T),target(i)))<=15;
+const freq=i=>mode==="blow"?blowF(L-w[i],T):tapF(w[i]);
+const tuneAll=()=>{w=NAMES.map((_,i)=>L-airFor(target(i),T))};
+
+// 音
+let ac,out,noise;
+function audio(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.55;out.connect(g).connect(ac.destination);
+    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  if(ac.state!=="running")ac.resume();
+}
+function partial(f,g0,t,end,atk,decay){
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(g0,t+atk);
+  if(!decay)g.gain.setValueAtTime(g0,Math.max(t+atk,end-.08));
+  g.gain.exponentialRampToValueAtTime(.0001,end);
+  o.connect(g).connect(out);o.start(t);o.stop(end+.02);
+}
+function hiss(f,q,g0,t,end){
+  const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=noise;s.loop=true;b.type="bandpass";b.frequency.value=f;b.Q.value=q;
+  g.gain.setValueAtTime(g0,t);g.gain.exponentialRampToValueAtTime(.0001,end);
+  s.connect(b).connect(g).connect(out);s.start(t,Math.random()*.5);s.stop(end+.02);
+}
+function sound(m,f,sec=.6,delay=0){
+  audio();const t=ac.currentTime+.01+delay;
+  if(m==="blow"){const e=t+Math.max(.16,sec);partial(f,.4,t,e,.04);partial(3*f,.045,t,e,.05);partial(5*f,.012,t,e,.05);hiss(f,5,.35,t,e)}
+  else{const e=t+.9;partial(f,.4,t,e,.002,true);partial(2.76*f,.12,t,t+.3,.002,true);hiss(4500,1,.2,t,t+.03)}
+}
+// 画面
+const rack=$("rack"),tubes=NAMES.map((n,i)=>{
+  const b=document.createElement("button");b.className="t";b.dataset.i=i;
+  b.innerHTML=`<span class="st"></span><span class="gl"><svg class="air" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#ffd86b" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><span class="w"></span></span><span class="nm">${n.replace("高い","高い<br>")}</span>`;
+  let a="",c="";for(let y=0;y<=100;y+=5){const x=44*Math.cos(Math.PI/2*y/100);a+=(y?"L":"M")+(50+x)+" "+y;c+=(y?"L":"M")+(50-x)+" "+y}
+  b.querySelector("path").setAttribute("d",a+c);
+  b.querySelector(".w").style.background=`hsl(${HUE[i%7]} 75% 62%)`;
+  rack.append(b);return b;
+});
+function draw(){
+  tubes.forEach((b,i)=>{
+    b.hidden=i>=song.k;b.style.display=i>=song.k?"none":"";
+    const ok=inTune(i);
+    b.querySelector(".w").style.height=w[i]/L*100+"%";b.querySelector(".air").style.height=(L-w[i])/L*100+"%";
+    b.querySelector(".st").textContent=ok&&mode==="blow"?"★":"";
+    b.setAttribute("aria-pressed",i===sel);b.setAttribute("aria-label",`${NAMES[i]}の試験管、水${w[i].toFixed(1)}センチ`);
+    b.classList.toggle("next",guideAt>=0&&song.s[guideAt][0]===i);
+  });
+  $("mBlow").setAttribute("aria-pressed",mode==="blow");$("mTap").setAttribute("aria-pressed",mode==="tap");
+  const f=freq(sel),c=Math.round(cents(blowF(L-w[sel],T),target(sel)));
+  $("wLab").innerHTML=`えらんだ試験管：<b>${NAMES[sel]}</b>`;$("water").value=w[sel];
+  $("rW").textContent=w[sel].toFixed(1)+" cm";$("rA").textContent=(L-w[sel]).toFixed(1)+" cm";
+  $("rF").textContent=(mode==="tap"?"約":"")+Math.round(f)+" Hz";
+  $("rC").textContent=mode==="tap"?"—":inTune(sel)?"★ ぴったり":Math.abs(c)+(c>0?" 高い":" 低い");
+  $("tV").textContent=T+"℃";
+  const d=Math.round(cents(speed(T),speed(20)));
+  $("tMsg").textContent=T===20?"20℃が基準です。冬の朝の理科室だと、音はどうなる？":`音の速さは毎秒${speed(T).toFixed(1)}m。20℃で合わせたオルガンは、全体が${Math.abs(d)}セント${d>0?"高く":"低く"}なります。`;
+  $("songs").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",SONGS[i]===song));
+  $("play").textContent=playing?"■ 止める":"▶ 演奏を聞く";$("guide").setAttribute("aria-pressed",guideAt>=0);
+}
+const say=s=>$("msg").textContent=s;
+function flash(i,ms){const b=tubes[i];clearTimeout(b._t);b.classList.remove("on","tap");void b.offsetWidth;b.classList.add("on");if(mode==="tap")b.classList.add("tap");b._t=setTimeout(()=>b.classList.remove("on","tap"),ms)}
+function hit(i){
+  if(playing)stop();
+  sel=i;sound(mode,freq(i));flash(i,500);
+  if(guideAt>=0){
+    if(song.s[guideAt][0]===i){guideAt++;if(guideAt>=song.s.length){guideAt=-1;say(`🎄「${song.n}」をひききりました！`)}else say(`あと${song.s.length-guideAt}音`)}
+  }else say(mode==="blow"?`${NAMES[i]}：空気${(L-w[i]).toFixed(1)}cmがふるえています`:`${NAMES[i]}：ガラスと水${w[i].toFixed(1)}cmがふるえています`);
+  draw();
+}
+function stop(){clearTimeout(timer);playing=false;draw()}
+function play(){
+  guideAt=-1;playing=true;audio();let n=0;
+  say(mode==="blow"?`♪ ${song.n}`:"♪ あれ？ 吹くときに合わせた水のままだと…");
+  (function step(){
+    if(n>=song.s.length){stop();say(mode==="blow"?"🎄 おしまい。「たたく」に変えて、もう一度聞くと？":"たたくと高い低いが逆になって、別の曲みたいになりました");return}
+    const [i,len]=song.s[n++],ms=len*song.ms;sound(mode,freq(i),ms/1000*.95);flash(i,ms*.9);timer=setTimeout(step,ms);
+  })();draw();
+}
+// 操作
+let down=false,last=-1;
+const at=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest(".t");return b?+b.dataset.i:-1};
+rack.addEventListener("pointerdown",e=>{if(e.button)return;const i=at(e);if(i<0)return;down=true;last=i;hit(i)});
+rack.addEventListener("pointermove",e=>{if(!down)return;const i=at(e);if(i>=0&&i!==last){last=i;hit(i)}});
+for(const n of ["pointerup","pointercancel"])addEventListener(n,()=>{down=false});
+rack.addEventListener("click",e=>{if(e.detail===0){const b=e.target.closest(".t");if(b)hit(+b.dataset.i)}});
+addEventListener("keydown",e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.type==="number")return;const i="1234567890-".indexOf(e.key);if(i>=0&&i<song.k)hit(i)});
+const setMode=m=>{mode=m;say(m==="blow"?"吹く：試験管の中の空気がふるえます":"たたく：ガラスと水がふるえます。水が多いと…？");draw()};
+$("mBlow").onclick=()=>setMode("blow");$("mTap").onclick=()=>setMode("tap");
+SONGS.forEach(o=>{const b=document.createElement("button");b.className="b";b.textContent=o.n;b.onclick=()=>{stop();song=o;guideAt=-1;sel=Math.min(sel,o.k-1);say(`${o.n}（試験管${o.k}本）`);draw()};$("songs").append(b)});
+$("play").onclick=()=>playing?stop():play();
+$("guide").onclick=()=>{stop();guideAt=guideAt>=0?-1:0;say(guideAt>=0?`光っている試験管をタッチ（全部で${song.s.length}音）`:"お手本を終わりました");draw();if(guideAt>=0)rack.scrollIntoView({block:"center",behavior:"smooth"})};
+$("water").oninput=e=>{w[sel]=+e.target.value;draw()};
+$("water").onchange=()=>{sound(mode,freq(sel));flash(sel,500);if(mode==="blow"){const n=w.slice(0,song.k).filter((_,i)=>inTune(i)).length;say(n===song.k?`★ ${n}本ぜんぶ合いました！`:`${song.k}本のうち${n}本が合っています`)}};
+$("ref").onclick=()=>sound("blow",target(sel),.8);
+$("mess").onclick=()=>{stop();w=w.map((_,i)=>{const c=L-airFor(target(i),T);let x;do x=c+(Math.random()*5-2.5);while(x<.2||x>FMAX||Math.abs(x-c)<.5);return x});mode="blow";say("バラバラになりました。水を変えて★をそろえよう");draw()};
+$("tune").onclick=()=>{tuneAll();say(`${T}℃に合わせて、ドレミにそろえました`);draw()};
+$("temp").oninput=e=>{T=+e.target.value;draw();table()};
+$("tPlay").onclick=()=>{const a=airFor(target(0),20);[20,T].forEach((t,i)=>sound("blow",blowF(a,t),.7,i*.8))};
+// 予想
+const OPT=["高くなる","低くなる","変わらない"],ANS=[0,1],WHY=["水がふえると空気の部分が短くなり、速くふるえます。ふるえているのは空気です。","水がふえると、いっしょにふるえる水が重くなり、ゆっくりふるえます。ふるえているのはガラスと水です。"];
+[0,1].forEach(q=>OPT.forEach((o,k)=>{const b=document.createElement("button");b.className="b";b.textContent=o;b.setAttribute("aria-pressed",false);
+  b.onclick=()=>{[...$("q"+q).children].forEach(x=>x.setAttribute("aria-pressed",x===b));stop();
+    [3,7.5,12].forEach((x,i)=>sound(q?"tap":"blow",q?tapF(x):blowF(L-x,T),.55,i*.7));
+    $("a"+q).textContent="水を少しずつふやしています…";clearTimeout($("a"+q)._t);
+    $("a"+q)._t=setTimeout(()=>{$("a"+q).textContent=(k===ANS[q]?"⭕ 予想どおり、":"予想とちがって、")+OPT[ANS[q]].replace("なる","なりました")+"。"+WHY[q]},2100)};
+  $("q"+q).append(b)}));
+// 本物で作る
+let rows=[];
+function table(){
+  const l=+$("len").value,mm=+$("dia").value,d=mm/10;rows=[];
+  if(!(l>=5&&l<=60&&mm>=5&&mm<=60)){$("table").innerHTML="<p>長さは5〜60cm、内径は5〜60mmで入れてください。</p>";return}
+  const base=[-24,-12,0,12,24].find(o=>airFor(C5*2**(o/12),T,d)<=l&&airFor(C5*2**((o+12)/12),T,d)>=d);
+  if(base===undefined){$("table").innerHTML="<p>この筒では1オクターブを作れません。もっと細長い筒にしてみてください。</p>";return}
+  rows=NAMES.slice(0,8).map((n,i)=>{const f=target(i)*2**(base/12),a=airFor(f,T,d);return[n,l-a,a,f]});
+  $("table").innerHTML="<table><thead><tr><th>音</th><th>水の高さ</th><th>空気の長さ</th><th>振動数</th></tr></thead><tbody>"+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1].toFixed(1)} cm</td><td>${r[2].toFixed(1)} cm</td><td>${Math.round(r[3])} Hz</td></tr>`).join("")+"</tbody></table>";
+}
+$("len").oninput=$("dia").oninput=table;
+$("copy").onclick=async()=>{
+  if(!rows.length){$("cMsg").textContent="先に筒の大きさを直してください";return}
+  const t=`試験管オルガンの記録\n筒の長さ ${$("len").value}cm／内径 ${$("dia").value}mm／気温 ${T}℃\n変える：水の高さ\n同じにする：筒の長さと太さ、気温、吹き方\n測る：音の高さ（振動数）\n予想：\n\n音\t水の高さ(cm)\t計算の振動数(Hz)\t吹いた音(Hz)\tたたいた音(Hz)\n`+rows.map(r=>`${r[0]}\t${r[1].toFixed(1)}\t${Math.round(r[3])}\t\t`).join("\n")+"\n\n結果からわかったこと：\n";
+  try{await navigator.clipboard.writeText(t);$("cMsg").textContent="コピーしました"}
+  catch{const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();$("cMsg").textContent=ok?"コピーしました":"コピーできませんでした"}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stop()});
+tuneAll();draw();table();
+</script>
+</body>
+</html>
