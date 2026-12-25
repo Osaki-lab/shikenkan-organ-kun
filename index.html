@@ -55,7 +55,7 @@ th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0;padding-left:1.3em}
 dl{margin:0}dt{font-weight:bold;color:var(--star)}dd{margin:0 0 6px}
 footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
-@media(max-width:520px){h1{font-size:1.45rem}.gl{height:230px;border-radius:4px 4px 16px 16px}.read{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){h1{font-size:1.45rem}.gl{height:230px;border-radius:4px 4px 16px 16px}#rack{gap:2px;margin-left:-10px;margin-right:-10px}.read{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -245,6 +245,8 @@ function play(){
 let down=false,last=-1;
 const at=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest(".t");return b?+b.dataset.i:-1};
 rack.addEventListener("pointerdown",e=>{if(e.button)return;const i=at(e);if(i<0)return;down=true;last=i;hit(i)});
+// iPhoneは指を離したときでないと音が出る許可にならないことがある
+for(const n of ["pointerup","touchend","click"])rack.addEventListener(n,()=>audio());
 rack.addEventListener("pointermove",e=>{if(!down)return;const i=at(e);if(i>=0&&i!==last){last=i;hit(i)}});
 for(const n of ["pointerup","pointercancel"])addEventListener(n,()=>{down=false});
 rack.addEventListener("click",e=>{if(e.detail===0){const b=e.target.closest(".t");if(b)hit(+b.dataset.i)}});
